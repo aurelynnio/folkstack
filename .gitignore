@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Godot (if game/ is ever added here)
+.godot/
+*.import
+export_presets.cfg

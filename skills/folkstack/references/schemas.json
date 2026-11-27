@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "folkstack Unified Schema Bundle",
+  "chapter_bible": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [
+      "chapter_id",
+      "title",
+      "region_and_era",
+      "folklore_motif",
+      "target_language",
+      "rooms",
+      "dialogue_lines"
+    ],
+    "properties": {
+      "chapter_id": { "type": "string", "pattern": "^ch[0-9]{2}_[a-z0-9_]+$" },
+      "title": { "type": "string", "minLength": 1 },
+      "region_and_era": { "type": "string", "minLength": 1 },
+      "folklore_motif": { "type": "string", "minLength": 1 },
+      "target_language": { "type": "string", "const": "vi" },
+      "series_threads": {
+        "type": "array",
+        "items": { "type": "string", "minLength": 1 }
+      },
+      "rooms": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": ["id", "name", "atmosphere"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^rm_[a-z0-9_]+$" },
+            "name": { "type": "string", "minLength": 1 },
+            "atmosphere": { "type": "string", "minLength": 1 },
+            "audio_cue_sheet": {
+              "type": "object",
+              "properties": {
+                "ambience": { "type": "string" },
+                "instrument": { "type": "string" },
+                "silence_beat": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "dialogue_lines": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": ["id", "speaker", "text", "room_id"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^dlg_[a-z0-9_]+$" },
+            "speaker": { "type": "string", "minLength": 1 },
+            "text": { "type": "string", "minLength": 1, "maxLength": 140 },
+            "room_id": { "type": "string", "pattern": "^rm_[a-z0-9_]+$" }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "additionalProperties": false
+  },
+  "puzzle_graph": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": ["chapter_id", "start_room", "goal_flag", "nodes", "golden_path"],
+    "properties": {
+      "chapter_id": { "type": "string", "pattern": "^ch[0-9]{2}_[a-z0-9_]+$" },
+      "start_room": { "type": "string", "pattern": "^rm_[a-z0-9_]+$" },
+      "start_items": {
+        "type": "array",
+        "items": { "type": "string", "pattern": "^it_[a-z0-9_]+$" }
+      },
+      "start_flags": {
+        "type": "array",
+        "items": { "type": "string", "pattern": "^fl_[a-z0-9_]+$" }
+      },
+      "goal_flag": { "type": "string", "pattern": "^fl_[a-z0-9_]+$" },
+      "nodes": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": ["id", "room_id"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^step_[a-z0-9_]+$" },
+            "room_id": { "type": "string", "pattern": "^rm_[a-z0-9_]+$" },
+            "requires_items": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^it_[a-z0-9_]+$" }
+            },
+            "requires_flags": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^fl_[a-z0-9_]+$" }
+            },
+            "triggers_puzzle": {
+              "type": ["string", "null"],
+              "pattern": "^pz_[a-z0-9_]+$"
+            },
+            "consumes_items": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^it_[a-z0-9_]+$" }
+            },
+            "grants_items": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^it_[a-z0-9_]+$" }
+            },
+            "grants_flags": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^fl_[a-z0-9_]+$" }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "golden_path": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "type": "string", "pattern": "^step_[a-z0-9_]+$" }
+      }
+    },
+    "additionalProperties": false
+  },
+  "scene_manifest": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": ["chapter_id", "resolution", "rooms"],
+    "properties": {
+      "chapter_id": { "type": "string", "pattern": "^ch[0-9]{2}_[a-z0-9_]+$" },
+      "resolution": {
+        "type": "object",
+        "required": ["width", "height"],
+        "properties": {
+          "width": { "type": "integer", "maximum": 1920, "minimum": 320 },
+          "height": { "type": "integer", "maximum": 1080, "minimum": 180 }
+        },
+        "additionalProperties": false
+      },
+      "vram_budget_mb": { "type": "number", "minimum": 128, "maximum": 5120 },
+      "rooms": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": ["room_id", "scene_path", "layers"],
+          "properties": {
+            "room_id": { "type": "string", "pattern": "^rm_[a-z0-9_]+$" },
+            "scene_path": { "type": "string", "minLength": 1 },
+            "layers": {
+              "type": "object",
+              "required": ["bg"],
+              "properties": {
+                "bg": { "type": "string", "minLength": 1 },
+                "mid": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "fg": {
+                  "type": "array",
+                  "items": { "type": "string", "minLength": 1 }
+                }
+              },
+              "additionalProperties": false
+            },
+            "hotspots": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "rect"],
+                "properties": {
+                  "id": { "type": "string", "minLength": 1 },
+                  "rect": {
+                    "type": "array",
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "items": { "type": "number" }
+                  },
+                  "target_step": { "type": "string" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "audio": {
+              "type": "object",
+              "properties": {
+                "ambience": { "type": "string" },
+                "sfx": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "stingers": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "additionalProperties": false
+  },
+  "qa_verdict": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": ["chapter_id", "headless", "passed", "steps_executed", "goal_flag_reached"],
+    "properties": {
+      "chapter_id": { "type": "string", "pattern": "^ch[0-9]{2}_[a-z0-9_]+$" },
+      "godot_version": { "type": "string" },
+      "headless": { "type": "boolean" },
+      "passed": { "type": "boolean" },
+      "steps_executed": {
+        "type": "array",
+        "items": { "type": "string" }
+      },
+      "goal_flag_reached": { "type": "boolean" },
+      "errors": {
+        "type": "array",
+        "items": { "type": "string" }
+      }
+    },
+    "additionalProperties": false
+  }
+}
