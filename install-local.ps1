@@ -3,6 +3,9 @@ $agRoot = "$env:USERPROFILE\.gemini\antigravity"
 $skillTarget = "$agRoot\skills"
 $workflowTarget = "$agRoot\global_workflows"
 
+# IMPORTANT: Never modify, create, or overwrite $agRoot\mcp_config.json.
+# Existing ElevenLabs MCP and Godot MCP integrations must remain untouched.
+
 New-Item -ItemType Directory -Force -Path $skillTarget, $workflowTarget | Out-Null
 
 # Clean up legacy draft junctions if present

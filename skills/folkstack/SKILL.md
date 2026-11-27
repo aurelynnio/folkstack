@@ -8,6 +8,13 @@ description: Single-package solo-dev production OS for 2D Point-and-Click Vietna
 Target: **1 Human + 1 Windows 11 PC + 1 AI** building an original, multi-part **2D Point-and-Click Vietnamese Folk-Horror Puzzle Adventure** in **Godot 4** (`1920x1080`, `4–5 GB` VRAM, `target_language: "vi"` for in-game content only).
 **Greybox-First Law:** Every chapter is assembled and proven playable end-to-end with Greybox placeholders before final art, VFX, or audio.
 
+## Solo Hardware, MCP & 1-AI Constraints
+
+- **Audio Generation (ElevenLabs MCP):** Use Antigravity's existing **ElevenLabs MCP** tools to generate `sfx_*` (interaction/mechanism sound effects), `ambient_sfx` loops, and short `dlg_*` voice/whisper cues saved into the chapter's `assets/` folder.
+  - **Timing:** Strictly during `PB-05` (or when explicitly requested by the user) — **never** during `T0` quick tweaks or unapproved greybox drafting.
+  - **Quota Guard:** Always ask for explicit user confirmation before spending batch audio quota.
+  - **BGM Rule:** Use external/CC0 sources for long multi-layer `bgm` tracks, verified via `check.py manifest`.
+
 ## 1. 3-Tier Lazy-Loading Router
 
 | Tier | Trigger Intent | Files Allowed to Load | Adversarial Triad (`Questioner / Skeptic / Verifier`) |
