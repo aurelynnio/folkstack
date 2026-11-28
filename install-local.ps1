@@ -35,6 +35,7 @@ description: Activate the folkstack solo-dev production OS for 2D Point-and-Clic
 Use the `folkstack` skill (`skills/folkstack/SKILL.md`). Follow its 3-Tier Lazy-Loading Router strictly:
 - Load ONLY the matched playbook, at most 1 active `roles/*.md` hat per step, and ONLY triggered `principles/*.md`.
 - Enforce every deterministic gate with `uv run <skill_dir>/scripts/check.py <subcommand>` (3-Strike Circuit Breaker).
+- Normalize all final art and audio in `PB-05` with `uv run <skill_dir>/scripts/asset_ops.py <subcommand>` (never ship raw AI outputs).
 - Pause at every `HUMAN_GATE` for explicit sign-off.
 - At the end of T1/T2 runs, list ONLY the `principles/*.md` files you actually opened and how each changed a decision.
 '@

@@ -5,17 +5,16 @@ Active during: Horror cue sheets, `scene_manifest.json` audio mapping, `PB-05-ar
 
 ## Mandates
 - **Silence Is Tension:** Prioritize deliberate silence gaps and sparse dread over cheap jumpscare spam.
-- **Solo Traditional Instruments:** Favor dry, intimate recordings (đàn bầu, mõ gỗ, trống chầu, distant street cries, water lap) over generic orchestral horror brass.
-- **Distinct Audio Layers per Room:**
-  - `ambience`: Subtle room tone (`<= -18 dB` perceived bed).
-  - `sfx`: Crisp tactile click, drawer slide, paper rustle, lock clunk (`<= 2s` one-shots).
-  - `stinger`: Rare, earned discovery/scare accents.
-- **No Missing Cues:** Every audio path in `scene_manifest.json` must resolve on disk before strict ship lint.
-- **ElevenLabs MCP Generation (PB-05 Only):**
-  - Use Antigravity's existing **ElevenLabs MCP** tools to generate `sfx_*` (interaction/mechanism sound effects), `ambient_sfx` loops, and short `dlg_*` voice/whisper cues saved into the chapter's `assets/` folder.
-  - Strictly during `PB-05` (or when explicitly requested by the user) — never during `T0` quick tweaks or unapproved greybox drafting.
-  - Always ask for explicit user confirmation before spending batch audio quota.
-  - Use external/CC0 sources for long multi-layer `bgm` tracks; verify all audio assets via `check.py manifest`.
+- **Hybrid Sourcing Strategy (Never Ship Raw AI Audio):**
+  - **Physical `sfx_*` & Natural `ambience` (ElevenLabs MCP):** Generate during `PB-05` ONLY after explicit user confirmation on batch quota. Audition 2–3 takes for key tactile/dread cues before picking the winner.
+  - **Traditional Vietnamese Instruments & `bgm`:** Favor authentic CC0 / licensed dry recordings (`đàn bầu`, `mõ gỗ`, `trống chầu`, distant street cries) over AI-generated traditional music, which easily drifts into generic Chinese orchestral tropes.
+  - **Short `dlg_*` Whispers / Voice Cues:** Keep cues sparse (`<= 3s` breaths, distant calls, cassette fragments). Prefer human mic recordings or ElevenLabs cues processed with `--vintage-voice` (radio/cassette EQ + subtle room echo) so they never sound like clean narrator TTS.
+- **Mandatory `ffmpeg` Post-Processing (`scripts/asset_ops.py prep-audio`):**
+  - `sfx` -> `.wav` (44.1 kHz PCM, leading/trailing silence trimmed for zero click latency, `-14 LUFS`, `<= 3.5s`).
+  - `ambience` -> `.ogg` (seamless crossfade loop via `--crossfade 1.5`, quiet bed `-22 LUFS`, `>= 6s`).
+  - `bgm` -> `.ogg` (`-18 LUFS`), `stinger` -> `.wav`/`.ogg` (`-14 LUFS`), `voice` -> `.ogg` (`-16 LUFS`).
+- **Godot Audio Bus Routing:** Route all streams through `AudioManager` buses (`Master`, `Ambience`, `BGM`, `SFX`, `Voice`) with gentle ambience ducking during `Voice`.
 
 ## Gate
-- `uv run <skill_dir>/scripts/check.py manifest <scene_manifest.json> --strict`
+- `uv run <skill_dir>/scripts/check.py manifest <scene_manifest.json> --strict` (runs `ffprobe`/`ffmpeg` format, duration, latency, and clipping checks)
+- `uv run <skill_dir>/scripts/check.py contact <scene_manifest.json>` -> Human auditions every `<audio controls>` cue at `[HUMAN_GATE]`.
