@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import html
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -14,6 +15,7 @@ import statistics
 import subprocess
 import sys
 from typing import Any
+from urllib.parse import quote
 
 from jsonschema import Draft202012Validator
 from PIL import Image, ImageDraw, ImageStat
@@ -628,18 +630,23 @@ def gate_manifest(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
-def _file_uri(path: Path) -> str:
-    return path.resolve().as_uri()
+def _asset_href(path: Path, out_dir: Path) -> str:
+    resolved = path.resolve()
+    try:
+        rel = os.path.relpath(resolved, out_dir.resolve()).replace("\\", "/")
+        return quote(rel, safe="/")
+    except ValueError:
+        return resolved.as_uri()
 
 
-def _audio_player_html(label: str, path: Path) -> str:
+def _audio_player_html(label: str, path: Path, out_dir: Path) -> str:
     if not path.exists():
         return f"<div class='aud missing'><span>{html.escape(label)}</span>: MISSING ({html.escape(path.name)})</div>"
     return (
         f"<div class='aud'>"
         f"<span class='aud-tag'>{html.escape(label)}</span> "
         f"<span class='aud-name'>{html.escape(path.name)}</span>"
-        f"<audio controls preload='metadata' src='{html.escape(_file_uri(path))}'></audio>"
+        f"<audio controls preload='metadata' src='{html.escape(_asset_href(path, out_dir))}'></audio>"
         f"</div>"
     )
 
@@ -656,6 +663,7 @@ def gate_contact(args: argparse.Namespace) -> dict[str, Any]:
 
     base_dir = Path(args.base_dir).resolve() if args.base_dir else path.parent
     out_html = Path(args.out).resolve() if args.out else (path.parent / "contact_sheet.html")
+    out_dir = out_html.parent
     res_w = max(1, int(data["resolution"]["width"]))
     res_h = max(1, int(data["resolution"]["height"]))
 
@@ -670,7 +678,7 @@ def gate_contact(args: argparse.Namespace) -> dict[str, Any]:
             )
             anchor_p = _resolve_asset(base_dir, sb_data.get("style_anchor_image", ""))
             anchor_img = (
-                f"<img class='anchor' src='{html.escape(_file_uri(anchor_p))}' alt='Style Anchor'/>"
+                f"<img class='anchor' src='{html.escape(_asset_href(anchor_p, out_dir))}' alt='Style Anchor'/>"
                 if anchor_p.exists()
                 else "<p class='missing'>Missing style_anchor_image</p>"
             )
@@ -688,7 +696,7 @@ def gate_contact(args: argparse.Namespace) -> dict[str, Any]:
     cards: list[str] = []
     for room in data["rooms"]:
         bg_path = _resolve_asset(base_dir, room["layers"]["bg"])
-        bg_src = _file_uri(bg_path) if bg_path.exists() else ""
+        bg_src = _asset_href(bg_path, out_dir) if bg_path.exists() else ""
         if not bg_path.exists():
             errors.append(f"[Missing] Background not found for contact sheet: {bg_path}")
 
@@ -711,7 +719,7 @@ def gate_contact(args: argparse.Namespace) -> dict[str, Any]:
                 sp = _resolve_asset(base_dir, raw)
                 if sp.exists():
                     sprite_tags.append(
-                        f"<div class='sprite'><div class='checker'><img src='{html.escape(_file_uri(sp))}'/></div>"
+                        f"<div class='sprite'><div class='checker'><img src='{html.escape(_asset_href(sp, out_dir))}'/></div>"
                         f"<span>[{lk}] {html.escape(sp.name)}</span></div>"
                     )
                 else:
@@ -720,15 +728,15 @@ def gate_contact(args: argparse.Namespace) -> dict[str, Any]:
         audio = room.get("audio", {})
         audio_players: list[str] = []
         if audio.get("ambience"):
-            audio_players.append(_audio_player_html("ambience", _resolve_asset(base_dir, audio["ambience"])))
+            audio_players.append(_audio_player_html("ambience", _resolve_asset(base_dir, audio["ambience"]), out_dir))
         if audio.get("bgm"):
-            audio_players.append(_audio_player_html("bgm", _resolve_asset(base_dir, audio["bgm"])))
+            audio_players.append(_audio_player_html("bgm", _resolve_asset(base_dir, audio["bgm"]), out_dir))
         for s in audio.get("sfx", []):
-            audio_players.append(_audio_player_html("sfx", _resolve_asset(base_dir, s)))
+            audio_players.append(_audio_player_html("sfx", _resolve_asset(base_dir, s), out_dir))
         for st in audio.get("stingers", []):
-            audio_players.append(_audio_player_html("stinger", _resolve_asset(base_dir, st)))
+            audio_players.append(_audio_player_html("stinger", _resolve_asset(base_dir, st), out_dir))
         for v in audio.get("voices", []):
-            audio_players.append(_audio_player_html("voice", _resolve_asset(base_dir, v)))
+            audio_players.append(_audio_player_html("voice", _resolve_asset(base_dir, v), out_dir))
 
         cards.append(
             f"<section class='card'>"
@@ -747,7 +755,7 @@ def gate_contact(args: argparse.Namespace) -> dict[str, Any]:
             ip = _resolve_asset(base_dir, it["icon"])
             if ip.exists():
                 item_tags.append(
-                    f"<div class='sprite'><div class='checker'><img src='{html.escape(_file_uri(ip))}'/></div>"
+                    f"<div class='sprite'><div class='checker'><img src='{html.escape(_asset_href(ip, out_dir))}'/></div>"
                     f"<span>{html.escape(it['id'])}</span></div>"
                 )
             else:
@@ -760,7 +768,7 @@ def gate_contact(args: argparse.Namespace) -> dict[str, Any]:
         for pz in data["puzzles"]:
             pbg = _resolve_asset(base_dir, pz["bg"])
             pbg_tag = (
-                f"<img class='bg' src='{html.escape(_file_uri(pbg))}' alt='{html.escape(pz['id'])}'/>"
+                f"<img class='bg' src='{html.escape(_asset_href(pbg, out_dir))}' alt='{html.escape(pz['id'])}'/>"
                 if pbg.exists()
                 else f"<p class='missing'>Missing puzzle bg: {html.escape(pbg.name)}</p>"
             )
@@ -771,12 +779,12 @@ def gate_contact(args: argparse.Namespace) -> dict[str, Any]:
                 psp = _resolve_asset(base_dir, raw_sp)
                 if psp.exists():
                     psprites.append(
-                        f"<div class='sprite'><div class='checker'><img src='{html.escape(_file_uri(psp))}'/></div>"
+                        f"<div class='sprite'><div class='checker'><img src='{html.escape(_asset_href(psp, out_dir))}'/></div>"
                         f"<span>{html.escape(psp.name)}</span></div>"
                     )
                 else:
                     errors.append(f"[Missing] Puzzle sprite not found for contact sheet: {psp}")
-            paudio = [_audio_player_html("sfx", _resolve_asset(base_dir, s)) for s in pz.get("sfx", [])]
+            paudio = [_audio_player_html("sfx", _resolve_asset(base_dir, s), out_dir) for s in pz.get("sfx", [])]
             pz_cards.append(
                 f"<section class='card'><h2>Puzzle: {html.escape(pz['id'])}</h2>"
                 f"{pbg_tag}<div class='sprites'>{''.join(psprites)}</div>"
@@ -793,7 +801,7 @@ def gate_contact(args: argparse.Namespace) -> dict[str, Any]:
                 up = _resolve_asset(base_dir, ui[k])
                 if up.exists():
                     ui_tags.append(
-                        f"<div class='sprite'><div class='checker'><img src='{html.escape(_file_uri(up))}'/></div>"
+                        f"<div class='sprite'><div class='checker'><img src='{html.escape(_asset_href(up, out_dir))}'/></div>"
                         f"<span>{html.escape(k)}</span></div>"
                     )
                 else:
